@@ -1,0 +1,1780 @@
+---
+title: "Evaluating the Field-of-View Subsampling Method for Absolute Microfossil Abundance Estimation under Uniform and Clustered Spatial Distributions"
+subtitle: "Project Report"
+author: "Lalith Kumar Prem Anand Jayanthi"
+date: "2026-08-05"
+output:
+  bookdown::pdf_document2:
+    number_sections: true
+    toc: false
+    fig_caption: true
+header-includes:
+  - \usepackage{float}
+bibliography: TestBibFile.bib
+geometry: "top=20mm, left=20mm, right=20mm, bottom=20mm"
+fontsize: 12pt
+---
+
+\newtheorem{theorem}{Theorem}
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+Project supervisor: Anthony Mays
+
+# Declaration
+
+In submitting this work I am indicating that I have read the University's Academic Integrity Policy. I declare that all material in this assessment is my own work except where there is clear acknowledgement and reference to the work of others. I give permission for this work to be reproduced and submitted to other academic staff for educational purposes.
+
+# Abstract
+
+Absolute abundance are important in microfossil analysis because using relative abundance by itself does not give the actual true estimate of the particles in the sample. Exotic marker method provides a way to estimate the absolute abundance by comparing the counted target particles to the known number of marker particles. The FOVS methods uses a selected microscopic Fields of view to reduce the counting effort while still estimating the absolute abundance. This project uses simulation to evaluate the performance of FOVS method.
+
+The simulation compares the uniform and clustered target particle distribution using two fossil types, the common type with 10,000 particles and the rare type with 2,000 particles. In both scenarios the exotic markers are kept uniformly distributed with 5,000 particles. Every iteration selects 100 FOV for testing nine calibration and extrapolation split designs, and repeat this process for 2,000 iterations. The final results shows that the FOVS methods gives more stable results for uniform distribution. Under clustering the mean estimate of target particles stays close to the true estimate, but the relative error and coefficient of variation are very high. 
+
+Overall, this project shows that the FOVS method can perform well under a controlled uniform conditions, but when it comes to clustered conditions the stability and accuracy reduces. 
+
+# Introduction
+
+Microfossils are the microscopic biological remains preserved in sedimentary environments like soils, marine cores, lakes, wetlands, and peat deposits. They include particles like pollen grains, spores, algae, and other small biological remains. These particles are widely used in palaeoecology and palynology because they provide the evidence of past vegetation, climate, and ecological change through time [@faegri1989].
+
+Before the microfossils are counted, the sample go through laboratory preparation process, which includes chemical treatment, washing, sieving, concentration, and mounting onto the microscopic slide. These preparation was necessary because they make the microfossils easier to see and count under the microscope [@riding2021, pp. 69-70]. However, they also alter the original volume and structure of the sediment sample. Therefore, the observed particles seen on the microscopic slide after the preparation process, do not represent the original number of particles present in the sediment sample.
+
+Microfossil data was often defined using relative abundance. Relative abundance gives the proportion of each particle type compared with the total number of the particle counted. This is helpful for comparing the composition of different fossil types. For example, Two samples can have the same relative percentages but very different total particle concentrations. However, relative abundance does not gives the total number of particles in the original sample [@greenacre2021, pp. 271-299]. 
+
+Absolute abundance is useful because it provides more useful information about how many particles were present in the sample, not just the proportion. In microfossil studies, the absolute abundance are commonly estimated using the marker particles that are added in a known quantities.
+
+Exotic marker method was developed to estimate the absolute abundance by adding known number of marker particles into the sample before the preparation process [@benninghoff1962, pp. 332-333; @stockmarr1971, pp. 615-621; @maher1981, pp. 153-191]. After preparation, both target and marker particles are counted and the ratio is used to estimate the concentration of the target particles.
+
+The Fields-of-View Subsampling method was proposed to reduce the counting effort while still estimating the absolute abundance of the particles [@mays2025, pp. 1-36]. Instead of counting the entire slide, FOVS uses a selected number of microscopic fields of view to estimate the relationship between the target and marker particles. This makes the method more efficient because it reduce the time and labour while still generating useful absolute estimate of the particles.
+
+However, the reliability of the FOVS method depends on how the particles are distributed along the slide. If the target particles are evenly distributed, then the selected fields of view more likely to give a stable estimate. If the target particles are clustered, then some fields of view may contain more particles while others may contain less or none, so this may cause less stable estimate. Therefore, understanding the spatial distribution is important before applying the FOVS method.
+
+The main aim of the project is to find how the FOVS method performs under uniform and clustered target distributions. The research question of this project is:
+
+**How does the spatial distribution of target particle affects the stability and accuracy of the Field-of-View Subsampling estimate of absolute microfossil abundance?**
+
+# Background
+
+## Exotic marker methods
+
+The exotic marker methods was developed to  estimating the absolute abundance by adding known number of marker particles to a sediment sample before laboratory preparation [@benninghoff1962, pp. 332-333]. These markers particles are not naturally present in the sample and can be easily recognised under the microscope.
+
+The main reason for adding the exotic markers before preparation is that the marker particles go through the same laboratory process as the target fossil particles. After preparation process, both target and marker particles are counted. The observed target-to-marker ratio was used to estimate the absolute concentration of target particles in the original sample.
+
+The general exotic marker principle can be written as:
+
+\begin{equation}
+\hat{C} = \frac{T_{\text{obs}} \times M_{\text{added}}}{M_{\text{obs}} \times A}
+(\#eq:exotic-marker)
+\end{equation}
+
+where \(\hat{C}\) is the estimated concentration, \(T_{\text{obs}}\) is the observed target count, \(M_{\text{added}}\) is the known number of added marker particles, \(M_{\text{obs}}\) is the observed marker count, and \(A\) is the sample unit used for scaling.
+
+```{r exotic-marker-method-figure, echo=FALSE, message=FALSE, warning=FALSE, fig.align="center", fig.pos="H", out.width="95%", fig.cap="Diagram showing the exotic marker method for estimating absolute microfossil abundance. Created using ChatGPT with the prompt: 'Create a clean diagram explaining the exotic marker method, showing the sediment sample, adding exotic marker particles, doing laboratory preparation, counting particles, and estimating the absolute abundance using the target-to-marker ratio.'"}
+knitr::include_graphics("images/Exotic_marker_method.png")
+```
+
+Stockmarr later introduced marker tablets containing a known number of spores [@stockmarr1971, pp. 615-621], this made the exotic marker method more standardised and practical because researchers can add a known quantity of marker particles more consistently. This method became important in palynology because they allow the researchers to estimate absolute abundance of the particles rather than a relative percentages. Although the exotic marker method is helpful, they still require significantly large microscopic counting which will affect the precision of the final counting estimate [@maher1981, pp. 153-191; @mertens2009, pp. 238-252; @price2016, pp. 78-90].
+
+## Field-of-View Subsampling method
+
+The Field-of-View Subsampling method, is more recent approach for estimating the absolute abundance using microscopic fields of view [@mays2025, pp. 4-8]. A field of view is a small area visible under a microscope at one microscopic position. Instead of counting all particles across the whole slide, FOVS estimates the abundance from selected fields of view, which will reduce the counting effort while still keeping the estimate close to the actual concentration.
+
+```{r fovs-method-figure, echo=FALSE, message=FALSE, warning=FALSE, fig.align="center", fig.pos="H", out.width="95%", fig.cap="Diagram showing the Field-of-View Subsampling method. Created using ChatGPT with the prompt: 'Create a clean diagram explaining the FOVS method, showing a sample target and markers particles, split the fields of view, and select the calibration and extrapolation FOVs.'"}
+knitr::include_graphics("images/FOVS_method.png")
+```
+
+The FOVS method used in this project divides the selected fields of view into calibration fields and extrapolation fields. The calibration fields was used to estimate the average number of target particles per field of view. The extrapolation fields was used to count marker particles and scale the final estimate [@mays2025, pp. 7-8].
+
+The mean target count in the calibration fields is:
+
+\begin{equation}
+\bar{T}_{c} = \frac{1}{n_c}\sum_{i=1}^{n_c}T_i
+(\#eq:calibration-mean)
+\end{equation}
+
+The estimated target count in the extrapolation fields is:
+
+\begin{equation}
+\hat{T}_{e} = \bar{T}_{c} \times n_e
+(\#eq:extrapolated-targets)
+\end{equation}
+
+The FOVS concentration estimate is [@mays2025, pp. 8]:
+
+\begin{equation}
+\hat{C}_{FOVS} = \frac{\hat{T}_{e} \times M_{\text{total}}}{M_{e} \times A}
+(\#eq:fovs-estimator)
+\end{equation}
+
+Here, \(n_c\) and \(n_e\) are the numbers of calibration and extrapolation fields, \(T_i\) is the target count in calibration field \(i\), \(\hat{T}_{e}\) is the estimated target count in extrapolation fields, \(M_{\text{total}}\) is the known total marker count, and \(M_e\) is the marker count observed in extrapolation fields.
+
+## Spatial distribution and nearest-neighbour analysis
+
+The performance of the FOVS depends on how well the selected fields of view represents the particle distribution. If the particles are uniformly distributed, each selected fields are most likely to have a count close to the overall average. If particles are clustered, some fields may have many particles because they overlap with the clusters, while other fields may have few or no particles because they fall outside the clusters. This creates a uncertainty in the final concentration estimate and make it less stable and accurate.
+
+The nearest-neighbour analysis was used as a supporting diagnostic. It was not used for calculating the FOVS estimate. Instead, it was used for describing the spatial spread of the simulated patterns. 
+
+For a homogeneous Poisson point pattern with intensity \(\lambda\), the nearest-neighbour distance density is:
+
+\begin{equation}
+f(r) = 2\pi \lambda r \exp(-\pi \lambda r^2)
+(\#eq:nearest-neighbour-density)
+\end{equation}
+
+The expected nearest-neighbour distance is:
+
+\begin{equation}
+E(R) = \frac{1}{2\sqrt{\lambda}}
+(\#eq:mean-nearest-neighbour)
+\end{equation}
+
+In these equations, \(r\) is the nearest-neighbour distance and \(\lambda\) is the point intensity. Shorter nearest-neighbour distances generally indicate that particles are closer together, while distances closer to the uniform reference pattern suggest a more evenly spread distribution [@diggle2013].
+
+## Performance measures
+
+To evaluate the FOVS estimates several performance measures were used, these measure gives different aspects of the estimator. Relative error tell how far the estimate was from the true concentration. Bias percentage tells whether the estimates are systematically overestimated or underestimated. Coefficient of variation tells how stable the estimate was across repeated iterations.
+
+Relative error measures the size of the error compared with the true concentration:
+
+\begin{equation}
+RE = \frac{|\hat{C} - C|}{C}
+(\#eq:relative-error)
+\end{equation}
+
+Bias percentage measures whether the mean estimate is above or below the true concentration:
+
+\begin{equation}
+\text{Bias}(\%) = \frac{\bar{\hat{C}} - C}{C} \times 100
+(\#eq:bias-percent)
+\end{equation}
+
+The coefficient of variation measures the relative spread of the estimates:
+
+\begin{equation}
+CV = \frac{s_{\hat{C}}}{\bar{\hat{C}}}
+(\#eq:cv)
+\end{equation}
+
+Here, \(C\) is the true concentration, \(\hat{C}\) is an estimated concentration, \(\bar{\hat{C}}\) is the mean estimate, and \(s_{\hat{C}}\) is the standard deviation of the estimates.
+
+
+# Simulation methods
+
+## Overview of simulation design and simulation parameters
+
+The simulation was made to test the FOVS estimate under a controlled conditions where the true concentration value was known.
+
+The simulation compares two spatial distribution scenarios of the target fossil particles:
+
+1. **Uniform distribution:** The target particles were generated uniformly across the whole region. 
+2. **Clustered distribution:** The target particles were generated by a mixture of clustered particles and uniformly spread background particles.
+
+Each scenario was simulated with two target fossil types. 
+
+1. **Target Fossil A:** Common fossil type with 10,000 particles.
+2. **Target Fossil B:** Rare fossil type with 2,000 particles.
+
+In every simulation scenarios, 5,000 exotic marker particles were generated and uniformly distributed.
+
+All the required parameter explanation and values for the main simulation are shown in Table \@ref(tab:simulation-parameters-table) and implemented in `final_code.R` on line 1--40. As the table is very large, it will be available in Appendix A.1.
+
+## Field-of-view grid construction
+
+Field of view is a part of the slide that is visible through a microscope at one certain position. In the simulation, every field of view was represented as a small grid square inside the total simulated region.
+
+The side length of the field of view is already set as 0.05. Since the total simulated region has a side length of 1, the number of field of view in one side was 20.
+
+As the simulated region was 2-dimensional, there will be 20 fields of view along side of x-axis and 20 fields of view along side of y-axis. Therefore, the number of total possible fields of view was 400.
+
+Every field of view was assigned to a unique identification number called `fov_id`, this identification is used as an label for all the 400 possible grid square. 
+
+We also store the boundary values of each field of view: `x_min`, `x_max`, `y_min`, and `y_max`, these boundaries will help to locate the position of every field of view in the whole simulated area.
+
+The field of view grid was created in the `final_code.R` on lines 107--132.
+
+## Uniform particle generation
+
+The uniform particle generation was used to generate the target and marker particles that are randomly distributed across the whole simulated region. 
+
+The code will generate two random values for each particle, the first value was the particle's x-coordinate which represents the horizontal position, and the second value was the particle's y-coordinate which represents the vertical position. Both coordinates were created by using the R function `runif()`, with the minimum and maximum value of 0 to 1. This means that every particle will be placed somewhere inside the whole simulated square region.
+
+However, uniform distribution does not means every single field of view will contain exactly the equal amount of particles, some fields of view may contain higher particles and some fields of view may contain lower particles than others. The main point is that the uniform particle generation process does not favour a particular region.
+
+The uniform particle generation function was defined in `final_code.R` on lines 190--208. 
+
+This function is used to generate:
+
+1. 10,000 Uniform Target Fossil A
+2. 2,000 Uniform Target Fossil B
+3. 5,000 Marker particles 
+
+The uniform target and marker particle distribution used for visualisation were generated on lines 364--390.
+
+```{r methods-figure-setup, include=FALSE}
+results_dir <- "outputs/final_project_run_FINAL"
+```
+
+Figure \@ref(fig:methods-uniform-particle-distribution) shows the uniform particle distribution. Target Fossil A represents the common fossil type, Target Fossil B represents the rare fossil type, and the exotic marker particles represent the known marker particles added to the simulated region.
+
+```{r methods-uniform-particle-distribution, echo=FALSE, message=FALSE, warning=FALSE, fig.align="center", fig.pos="H", fig.cap="Simulated uniform particle distribution containing 10,000 Target Fossil A , 2,000 Target Fossil B, and 5,000 exotic marker particles.", out.width="85%"}
+knitr::include_graphics(
+  file.path(results_dir, "01_uniform_two_targets_and_markers.png")
+)
+```
+
+## Clustered target particle generation
+
+The clustered target particle scenario was made to represent an uneven spatial distribution pattern, where most of the particles were placed around the clustered centres, then the remaining particles are spread around the background. 
+
+Six cluster centres were created randomly by using six x-coordinates and six y-coordinates inside the simulated region. For each target type, 70% of the particles were clustered and 30% were uniform background particles.
+
+Example:
+
+- We have 10,000 Target Fossil A particles, under clustered scenario 7,000 particles were generated around the six clustered centres, while rest 3,000 particles were generated in the background uniformly.
+
+- Target Fossil B have 2,000 particles, so 1,400 particles were generated around the six clustered centres, while the rest 600 particles were generated uniformly in the background.
+
+The cluster standard deviation has been set to 0.035, this controls how tightly the particles are packed around each cluster centres. Smaller standard deviation will generate a tighter cluster, where a larger standard deviation will generate more widely spread cluster. The detailed clustered particle generation procedure is provided in Appendix B.1.
+
+The cluster centre generation function was defined in `final_code.R` on lines 211--231. The clustered particle generation function was defined on lines 234--319. The clustered target particle distribution used for visualisation were generated on lines 392--419.
+
+Figure \@ref(fig:methods-clustered-particle-distribution) shows the clustered target distribution. The target particles are distributed around cluster centres, while some of the target particles spread all across the background region. The marker particles are uniformly distributed across the whole simulated region.
+
+```{r methods-clustered-particle-distribution, echo=FALSE, message=FALSE, warning=FALSE, fig.align="center", fig.pos="H", fig.cap="Simulated clustered target distribution containing Target Fossil A, Target Fossil B, and uniformly distributed exotic marker particles.", out.width="85%"}
+knitr::include_graphics(
+  file.path(results_dir, "02_clustered_two_targets_uniform_markers.png")
+)
+```
+
+## Marker particle distribution
+
+The marker particles were uniformly distributed in all the simulations, which means the marker particles were not clustered in either the uniform target scenario nor the clustered target scenario.
+
+This uniform distribution marker design is important because the aim of this project is to test how the target particle distribution affects the FOVS estimation. If both the target and marker particles have been clustered, then it will be harder to check whether the changes in the final estimate was caused by the target clustering, marker clustering, or both. So by keeping the marker particle uniformly distributed, the simulation will concentrate more effectively on the target fossil distribution.
+
+This marker particles used for visualisation were generated in `final_code.R` on lines 383--390.
+
+## Nearest-neighbour spread diagnostic
+
+The nearest-neighbour spread diagnostic was created to compare the spatial pattern of the uniform and clustered target distributions. This diagnostic is used as an support for the spatial comparison, it was not used to calculate the FOVS concentration estimate.
+
+The nearest-neighbour diagnostic used the nearest-neighbour density and expected nearest-neighbour distance described in Equations \@ref(eq:nearest-neighbour-density) and \@ref(eq:mean-nearest-neighbour). It was applied to Uniform Target Fossil A, Uniform Target Fossil B, Clustered Target Fossil A, Clustered Target Fossil B, and Exotic marker particles.
+
+A maximum of 2,000 particles from each particle group is set to keep the calculation computationally manageable. To calculate the nearest-neighbour distance of a single particle, it calculate the distance of all the other particles surrounded to it and records the shortest. Mainly, the nearest-neighbour distance was used to calculate the spread diagnostic of the spatial distribution. The detailed nearest-neighbour procedure is provided in Appendix B.2.
+
+The nearest-neighbour speard diagnostic was implemented in `final_code.R` on lines 561--844.
+
+## Fast grid-cell counting method
+
+Once all the particles were generated, the number of particles in each FOV was counted using direct grid-cell counting method. This method directly assigns every particle to a grid cell using its x-coordinate and y-coordinate.
+
+This method saves time because the particle count for each grid cell are calculated once for each particle distribution. After this count, a table was created with the counted particles in every selected fields of view using `fov_id`. Within each simulation iteration, same selected field counts was reused for all nine calibration and extrapolation split designs. Therefore, this method reduced repeated counting when comparing the split designs.
+
+A new particle distribution was generated for each simulation iteration, so the grid-cell counts was recalculated once every iteration. The time saved by reusing the cell-count table within every iteration, rather than separately checking for every selected field of view and every split design.
+
+While counting if any of the selected FOV contains no particles, the missing value will be denoted as zero. A detailed example and procedure of grid-cell process is provided in Appendix B.3.
+
+The faster grid-cell counting method was defined in `final_code.R` on lines 135--188.
+
+## Selection of fields of view
+
+For each simulation iteration, 100 fields of view were chosen out of all the 400 possible fields of view. This represents microscope subsampling, where only a certain selected part of the slide is checked instead of counting all the particles in the entire slide.
+
+The selected fields were ordered randomly before the calibration and extrapolation split. This ordering was needed because the first set of selected fields was assigned to calibration and the remaining was assigned to extrapolation. For example, in 40/60 split, the first 40 selected fields were assigned for calibration and the remaining 60 selected fields were assigned for extrapolation.
+
+The detailed FOV selection procedure is provided in Appendix B.4. The selection and ordering are implemented in `final_code.R` on lines 729--747.
+
+## Calibration and extrapolation split designs
+
+In total nine calibration and extrapolation split design were tested with 100 selected FOVs. All the split designs are shown in the Table \@ref(tab:split-designs-table).
+
+```{r split-designs-table, echo=FALSE}
+split_designs_table <- tibble::tribble(
+  ~Split, ~`Calibration FOVs`, ~`Extrapolation FOVs`,
+  "10/90", 10, 90,
+  "20/80", 20, 80,
+  "30/70", 30, 70,
+  "40/60", 40, 60,
+  "50/50", 50, 50,
+  "60/40", 60, 40,
+  "70/30", 70, 30,
+  "80/20", 80, 20,
+  "90/10", 90, 10
+)
+
+knitr::kable(
+  split_designs_table,
+  caption = "Calibration and extrapolation split designs tested in the simulation."
+)
+```
+
+We use same selected 100 fields of view were used for all nine split designs for every simulation iteration, this is done to make the split comparison fair. If we used different set of 100 fields of view for every split design, then we can't determine that the difference in the results was caused by the split design itself.
+
+The split design table was defined in `final_code.R` on lines 321--362.
+
+## FOVS concentration estimate
+
+The FOVS estimate was separately calculated for every target fossil type, spatial distribution scenario, calibration and extrapolation split design, and all simulation iterations. The estimate was calculated using the Equation \@ref(eq:fovs-estimator).
+
+For every split design, the randomly ordered fields of view were split into calibration and extrapolation fields. The calibration field was used to calculate the mean target count by using Equation \@ref(eq:calibration-mean). This mean was then used to estimate the target count in extrapolation fields using Equation \@ref(eq:extrapolated-targets). Finally the marker count from the extrapolation was used to calculate the final FOVS estimate.
+
+If the marker count in extrapolation fields was zero, then the estimate was recorded as `NA` to prevent it from diving by zero. The detailed FOVS calculation procedure is provided in Appendix B.5.
+
+The FOVS estimation function was implemented in `final_code.R` on lines 847--934.
+
+## Repeated simulation process
+
+The complete simulation design was repeated for 2,000 iterations. Each iteration creates a new particle pattern, selects a new set of field of view, and test all nine calibration and extrapolation split designs on the same selected set of fields. This helps to compare the split design fairly for every iteration.
+
+The repeated simulation includes four main stages: 
+
+- generating the particles 
+
+- counting the particles
+
+- applying calibration and extrapolation splits 
+
+- storing the FOVS estimates. 
+
+The detailed step-by-step procedure is given in Appendix B.6. The main simulation loop was implemented in `final_code.R` on lines 937--1223. The four target estimates were calculated inside the split testing step on lines 1092--1203. The results of each iteration were stored on lines 1205--1217.
+
+## Combining and summarising simulation results
+
+After all 2,000 iterations were completed, the results from every iterations were combined into Table \@ref(tab:appendix-summary-results). The table contains the FOVS estimate and error information of every simulation iteration, spatial distribution, target fossil type, and calibration and extrapolation split design. This results were combined in `final_code.R` on lines 1226--1229 and were saved on lines 1237--1248.
+
+The combined results were then grouped by spatial distribution scenario. For each group, the main summary results were calculated, including the mean estimate, mean relative error, bias percentage, and coefficient of variation. The statistical summary table function was implemented in `final_code.R` on lines 1250--1337. The split ranking table was created and saved on lines 1380--1401.
+
+## Reproducibility
+
+The simulation method was used because it is reproducible. All the parameters were defined at the starting of the code, a fixed random seed was used to recall the same main output tables, figures, split ranking, nearest-neighbour results, final workspace. The output saving function were defined in `final_code.R` on lines 52--105. The final workspace was saved on line 1811--1836. 
+
+# Results
+
+```{r results-setup, include=FALSE}
+library(tidyverse)
+library(knitr)
+
+results_dir <- "outputs/final_project_run_FINAL"
+
+nearest_neighbour_summary <- read_csv(
+  file.path(results_dir, "02_nearest_neighbour_spread_summary.csv"),
+  show_col_types = FALSE
+)
+
+summary_results <- read_csv(
+  file.path(results_dir, "05_final_summary_results.csv"),
+  show_col_types = FALSE
+)
+
+best_splits <- read_csv(
+  file.path(results_dir, "06_best_splits_by_scenario_and_target.csv"),
+  show_col_types = FALSE
+)
+
+split_rankings <- read_csv(
+  file.path(results_dir, "07_all_split_rankings.csv"),
+  show_col_types = FALSE
+)
+
+overall_comparison <- read_csv(
+  file.path(results_dir, "08_overall_uniform_vs_clustered_comparison.csv"),
+  show_col_types = FALSE
+)
+```
+
+## Notation used in results tables
+
+Table \@ref(tab:results-notation) defines the notation and abbreviations used in the results Table \@ref(tab:nearest-neighbour-summary), \@ref(tab:selected-splits), \@ref(tab:overall-comparison-results), \@ref(tab:appendix-summary-results).
+
+```{r results-notation, echo=FALSE, message=FALSE, warning=FALSE}
+tibble::tribble(
+  ~`Notation`, ~`Meaning`,
+  "FOV", "Field of view",
+  "ME", "Mean estimate",
+  "RE", "Relative error",
+  "MRE", "Mean relative error",
+  "CoV / CV", "Coefficient of variation",
+  "SD", "Standard deviation",
+  "Bias(%)", "Percentage bias",
+  "Average RE", "Average relative error",
+  "Average CV", "Average coefficient of variation",
+  "Average bias(%)", "Average absolute bias percentage",
+  "Ratio", "Ratio to uniform reference",
+  "Target A", "Common target fossil type",
+  "Target B", "Rare target fossil type"
+) %>%
+  knitr::kable(
+    caption = "Notation and abbreviations used in the Results tables."
+  ) %>%
+  kableExtra::kable_styling(
+    position = "center",
+    latex_options = "HOLD_position"
+  )
+```
+
+## Nearest-neighbour spread diagnostic results
+
+Table \@ref(tab:nearest-neighbour-summary) contains the nearest-neighbour spread summary for every particle group. The table includes the mean nearest-neighbour distance, median nearest-neighbour distance, standard deviation of nearest-neighbour distance, and the ratio to the uniform reference.
+
+```{r nearest-neighbour-summary, echo=FALSE, message=FALSE, warning=FALSE}
+nearest_neighbour_summary %>%
+  select(
+    distribution,
+    particle_group,
+    mean_nearest_neighbour_distance,
+    median_nearest_neighbour_distance,
+    sd_nearest_neighbour_distance,
+    ratio_to_uniform_reference
+  ) %>%
+  mutate(
+    mean_nearest_neighbour_distance = round(mean_nearest_neighbour_distance, 4),
+    median_nearest_neighbour_distance = round(median_nearest_neighbour_distance, 4),
+    sd_nearest_neighbour_distance = round(sd_nearest_neighbour_distance, 4),
+    ratio_to_uniform_reference = round(ratio_to_uniform_reference, 4)
+  ) %>%
+  rename(
+    `Distribution` = distribution,
+    `Particle group` = particle_group,
+    `Mean` = mean_nearest_neighbour_distance,
+    `Median` = median_nearest_neighbour_distance,
+    `SD` = sd_nearest_neighbour_distance,
+    `Ratio` = ratio_to_uniform_reference
+  ) %>%
+  knitr::kable(
+    caption = "Nearest-neighbour spread summary."
+  ) %>%
+  kableExtra::kable_styling(
+    position = "center",
+    latex_options = "HOLD_position"
+  )
+```
+
+Figure \@ref(fig:nearest-neighbour-plot) contains the nearest-neighbour distance distributions for every simulated particle groups. The curve represents the uniform spatial reference curve, which was calculated using the point intensity for each group.
+
+This output was generated by the nearest-neighbour diagnostic code in `final_code.R` on lines 690--837, it has been provided in Appendix D.1.
+
+```{r nearest-neighbour-plot, echo=FALSE, message=FALSE, warning=FALSE, fig.align="center", fig.pos="H", fig.cap="Nearest-neighbour distance distributions for the particle groups.", out.width="95%"}
+knitr::include_graphics(
+  file.path(results_dir, "04_nearest_neighbour_uniform_reference_comparison.png")
+)
+```
+
+## Summary results by scenario and split design
+
+The full summary Table \@ref(tab:appendix-summary-results) contains the complete numerical output for all spatial distribution scenario, target fossil types, and calibration and extrapolation split design. Because the table is very large, it has been provided in Appendix A.2.
+
+## Selected split results
+
+Table \@ref(tab:selected-splits) contains the selected split for each spatial distribution scenario and target fossil type. The split was selected based on the coefficient of variation ranking. The table includes the mean estimate, mean relative error, coefficient of variation, and bias percentage.
+
+This output was generated by the selected split code in `final_code.R` on lines 1348--1371, it has been provided in Appendix D.3.
+
+```{r selected-splits, echo=FALSE, message=FALSE, warning=FALSE}
+best_splits %>%
+  select(
+    distribution,
+    target_type,
+    split_label,
+    mean_estimate,
+    mean_relative_error,
+    coefficient_of_variation,
+    bias_percent
+  ) %>%
+  mutate(
+    mean_estimate = round(mean_estimate, 2),
+    mean_relative_error = round(mean_relative_error, 4),
+    coefficient_of_variation = round(coefficient_of_variation, 4),
+    bias_percent = round(bias_percent, 3)
+  ) %>%
+  rename(
+    `Distribution` = distribution,
+    `Target type` = target_type,
+    `Selected split` = split_label,
+    `ME` = mean_estimate,
+    `MRE` = mean_relative_error,
+    `CoV` = coefficient_of_variation,
+    `Bias(%)` = bias_percent
+  ) %>%
+  knitr::kable(
+    caption = "Selected split results for each spatial distribution scenario and target fossil type."
+  ) %>%
+  kableExtra::kable_styling(
+    position = "center",
+    latex_options = "HOLD_position"
+  )
+```
+
+## Mean concentration estimate across split designs
+
+Figure \@ref(fig:mean-estimate-results) contains the mean FOVS concentration estimate across the nine calibration and extrapolation split designs. The figure separates the outputs by the target fossil type and compares uniform and clustered target distribution scenarios.
+
+This output was generated by the mean estimate plotting code in `final_code.R` on lines 1482--1523, it has been provided in Appendix D.6.
+
+```{r mean-estimate-results, echo=FALSE, message=FALSE, warning=FALSE, fig.align="center", fig.pos="H", fig.cap="Mean FOVS concentration estimates across calibration and extrapolation splits.", out.width="95%"}
+knitr::include_graphics(
+  file.path(results_dir, "10_mean_estimates_uniform_vs_clustered.png")
+)
+```
+
+## Overall uniform and clustered comparison
+
+Table \@ref(tab:overall-comparison-results) contains the overall comparison between uniform and clustered target distribution scenarios. The table shows the average mean relative error, average coefficient of variation, and average absolute bias percentage across all split designs.
+
+This output was generated by the overall comparison code in `final_code.R` on lines 1657--1683, it has been provided in Appendix D.10.
+
+```{r overall-comparison-results, echo=FALSE, message=FALSE, warning=FALSE}
+overall_comparison %>%
+  mutate(
+    average_relative_error = round(average_relative_error, 4),
+    average_cv = round(average_cv, 4),
+    average_absolute_bias = round(average_absolute_bias, 3)
+  ) %>%
+  rename(
+    `Distribution` = distribution,
+    `Target type` = target_type,
+    `Average RE` = average_relative_error,
+    `Average CV` = average_cv,
+    `Average bias(%)` = average_absolute_bias
+  ) %>%
+  knitr::kable(
+    caption = "Overall comparison across all splits."
+  ) %>%
+  kableExtra::kable_styling(
+    position = "center",
+    latex_options = "HOLD_position"
+  )
+```
+
+Figure \@ref(fig:overall-relative-error-results) contains the average mean relative error for the uniform and clustered target distribution scenarios. The figure separates the outputs by target fossil type.
+
+This output was generated by the overall relative error plotting code in `final_code.R` on lines 1685--1717, it has been provided in Appendix D.11.
+
+```{r overall-relative-error-results, echo=FALSE, message=FALSE, warning=FALSE, fig.align="center", fig.pos="H", fig.cap="Average mean relative error for the uniform and clustered target distribution scenario.", out.width="85%"}
+knitr::include_graphics(
+  file.path(results_dir, "14_overall_relative_error_comparison.png")
+)
+```
+
+## Combined summary plot
+
+Figure \@ref(fig:combined-results) contains the combined simulation summary for mean relative error, coefficient of variation, and bias percentage across the nine calibration and extrapolation split designs. The figure separates the outputs by the target fossil type and spatial distribution scenario.
+
+This output was generated by the combined final comparison plotting code in `final_code.R` on lines 1719--1802, it has been provided in Appendix D.12.
+
+```{r combined-results, echo=FALSE, message=FALSE, warning=FALSE, fig.align="center", fig.pos="H", fig.cap="Combined simulation summary.", out.width="95%"}
+knitr::include_graphics(
+  file.path(results_dir, "15_combined_final_comparison.png")
+)
+```
+
+## Additional result plots
+
+Additional plots are provided in Appendix C. The plots in appendix includes split comparison outputs of mean estimate, mean relative error, coefficient of variation, bias percentage, and target calibration variability. They are kept in the appendix to keep the main focus on key summary table and figures in the results section.
+
+# Discussion
+
+The results show that the FOVS method behaved differently under uniform and clustered target particle distribution. Under uniform distribution, the FOVS estimates was close to the true concentration estimate value and have relatively low variation along all repeated simulations. Under clustered distribution, the FOVS mean estimates were fairly close to the true concentration value, but the estimates became more variable across repeated simulations. This indicates that clustered target particles mainly affects the precision and stability of the FOVS methods.
+
+## Spatial distribution and FOVS performance
+
+The main difference between both the simulation scenario was the spatial distribution of the target particles. In uniform distribution scenario, the target particles were uniformly spread across the whole simulated square region. Due to the uniform spread across the whole region, the selected fields of view were more likely to have target counts close to the average target density, this made the uniform scenario produce more stable FOVS estimates.
+
+In cluster distribution scenario, most of the target particles were focused around the cluster centres, and the remaining particles were spread throughout the background, this creates an uneven spatial distribution pattern. In Figure \@ref(fig:methods-clustered-particle-distribution) we can see the clustered distribution pattern, due to this pattern some of the selected fields of view contains many target particles because of overlapping in cluster centres, while other fields may contain few or even no particles as they fell in the background. As a result, the mean target estimate calculated from the calibration fields highly depends on whether the selected calibration fields were sampled around the cluster centre area or background area.
+
+The overall comparison in Table \@ref(tab:overall-comparison-results) and Figure \@ref(fig:overall-relative-error-results) supports this spatial pattern. For Target Fossil A, the average relative error value increased from 4.53% under uniform distribution to 27.87% under clustered distribution. For Target Fossil B, the average relative error value increased from 6.85% under uniform distribution to 28.22% under clustered distribution. The coefficient of variation also increased extremely under clustering. Target Fossil A was increased from 5.66% under uniform distribution to 34.99% under clustered distribution, while Target Fossil B was increased from 8.54% under uniform distribution to 35.42% under clustered distribution.
+
+These results show that clustering made the FOVS estimate less precise. The method produces average target estimates that were fairly close to the true concentration, but on individual simulation the estimates were widely spread. Therefore, the main effect of clustering was uncertain FOVS estimate.
+
+## Interpretation of the nearest-neighbour diagnostic
+
+The nearest-neighbour diagnostic was made to describe the spatial spread of all the simulated particle groups. This process was not to calculate the FOVS estimate. Instead, it was used to check whether all generated particles groups behaved as expected under uniform and clustered scenarios.
+
+The nearest-neighbour results in Table \@ref(tab:nearest-neighbour-summary) and Figure \@ref(fig:nearest-neighbour-plot) supports the difference in both the spatial distributions. In clustered distribution, the particles have shorter nearest-neighbour distance because most of the particles are positioned closely to each other around the cluster centres. In a uniform distribution, the particles have slightly larger nearest-neighbour distance as the particles are more evenly spread across the whole simulated region.
+
+This diagnostic explains the FOVS results. When target particles are clustered, the selected fields of view produces uneven number of target counts. Some selected fields will fall inside the dense clustered centres, while others will fall outside in the background. This makes the calibration average less stable and increases the variation in estimate during every simulated iteration. Therefore, the nearest-neighbour output supports that the clustered scenario produces higher relative error and higher coefficient of variation as the target particles were spatially grouped.
+
+## Influence of target fossil abundance on estimate stability
+
+Target Fossil A represents a common fossil type of 10,000 particles, while Target Fossil B represents a rare fossil type of 2,000 particles. Under uniform distribution, Target Fossil B shows higher relative error and higher coefficient of variation than Target Fossil A. This happens because Target Fossil B have fewer particles, so every field of view contains fewer target particles on average, so a small counting differences in particle count have larger relative effects on the final estimate.
+
+For example, each FOV have a side length of 0.05, so each FOV have an area of \(0.05 \times 0.05 = 0.0025\). Under uniform distribution, on average the Target Fossil A would contain \(10,000 \times 0.0025 = 25\) particles in each FOV, and on average the Target Fossil B would contain \(2,000 \times 0.0025 = 5\) particles in each FOV. A small difference of 2 particles will be small when the expected count was 25 for Target Fossil A, but it will be large when the expected count was 5 for Target Fossil B. Therefore, the rarer fossil type are more sensitive to variation between FOV, which explains why Target Fossil B shows higher relative error and coefficient of variation under uniform scenario, and this is why we need more calibration fields for Target Fossil B.
+
+## Effect of calibration and extrapolation split design
+
+The calibration and extrapolation split design affects the stability of the FOVS estimate because both the split have different roles, calibration was used to estimate the average of target count, while extrapolation was used to count all the marker particles and scale the estimate. Therefore, the split design controls how the 100 selected fields of view are divided between the calibration and extrapolation splits.
+
+The split results in Table \@ref(tab:selected-splits) and Figure \@ref(fig:selected-split-comparison) shows that the most stable split was not same for every scenario. Under uniform distribution, the selected split was 40/60 for Target Fossil A and 60/40 for Target Fossil B. This shows that a moderate calibration split was enough when the particles are uniformly distributed. But the Target Fossil B required little more calibration fields than Target Fossil A because it has lower particle count per fields, which made the mean of the target more sensitive to random variation.
+
+Under clustered distribution, both Target Fossil A and Target Fossil B selects the 90/10 split. This means both common and rare fossil type needs a larger number of calibration fields to produce a stable estimate, the reason for this is that clustering creates huge difference between fields of view, some fields contains huge number of particles, while others may contain few. Because of this uneven spatial distribution the stability of the estimate was affected for both common and rare target particles.
+
+## Bias compared with precision
+
+Bias checks whether the estimates are consistently higher or lower to the true concentration, while precision tells how stable the estimates across repeated simulations.
+
+For the clustered split, Target Fossil A had mean estimate of 10,116 compared with the true concentration of 10,000, which gives a bias of 1.16%. Target Fossil B had mean estimate of 2,024 compared with the true concentration of 2,000, which gives a bias of 1.22%. These bias values are small when compared with the increase of coefficient of variation. This results are supported by the Table \@ref(tab:selected-splits).
+
+For clustered split, the coefficient of variation was 22.76% for Target Fossil A and 23.04% for Target Fossil B. This shows that the main issue in clustering was not FOVS method underestimating or overestimating the true concentration. Instead, The issue was the estimates being less stable under repeated simulations. This pattern is also supported by Figure \@ref(fig:target-calibration-variability-results), where calibration target counts shows higher variability under clustered distribution.
+
+## Implications for the FOVS method
+
+The results show that FOVS performed well under the uniform spatial conditions. When target particles are evenly distributed, the calibration fields gives more effective estimate of the average target count, they also produce low relative error and low coefficient of variation.
+
+However, the results also show that FOVS are sensitive to the clustering conditions. When target particles are unevenly distributed, the calibration fields did not performed equally well as it for the uniform conditions. This increased uncertainty in final concentration estimate. In practical, this suggests that spatial distribution of particles must be considered before applying FOVS to real microfossil sample. If the particles are being clustered, using more calibration fields will help to improve the stability of the estimate. In this project 90/10 split is interpreted as the most stable split under clustering conditions, but not claiming that it will be the best split for every FOVS application.
+
+## Limitations of the simulation
+
+- **Simulated data rather than real slide data:**
+  The simulations shows how the FOVS behaves under a controlled condition where all the values are known. However, the method was not tested with real microfossil slide data. Real sample will contain additional effects from slide preparation, particle preservation, and sediment processing.
+  
+- **Uniform marker distribution:**
+  The exotic marker particles have been kept uniformly in every scenario. This was done to focus on uniform and clustering target particles. However, in a real sample marker particles might also be unevenly distributed.
+  
+- **One clustered distribution design:**
+  Clustered scenario used one specific design the whole simulation: six cluster centres, 70% clustered particles, 30% uniform background particles, and cluster standard deviation of 0.035. Therefore, using different clustering pattern design will produce different levels of error and variation.
+  
+- **Fixed number of selected fields of view:**
+  Every simulation iteration used 100 selected fields of view. Using few or more fields of view might change the stability of the FOVS estimates and will also cause changes in the best calibration and extrapolation split.
+  
+- **No comparison with real counting error:**
+  Simulation always assumes that all particles were detected and identified correctly. In real microscopic counting lots of additional errors will occur, such as missing particles, misidentifying the particle types, or mistakenly counting twice. These real life counting errors were not included in the simulation. Therefore, the results show how the spatial distribution affect the FOVS estimate, rather than performing all possible error happens in real laboratory.
+
+# Conclusion
+
+This project used simulation to test whether the FOVS method can estimate absolute microfossil abundance accurately when target particles are either evenly distributed or clustered. The results show that FOVS performed well under uniform conditions, but clustered distributions increased variation between estimates, showing that particle spatial distribution is an important factor to consider when applying the FOVS method.
+
+# Acknowledgements
+
+I would like to acknowledge the guidance, feedback, and support provided by my project supervisor throughout the development of this project.
+
+I also acknowledge the use of ChatGPT as a supporting tool during this project and in the preparation of this report. ChatGPT was used to help understand R code functions, clarify methodological concepts, develop the structure of the report, and improve the clarity of writing. All final research decisions, simulation outputs, interpretation of results, and final report content were reviewed and completed by me. I take full responsibility for the submitted work.
+
+Link for my GitHub repository: https://github.com/lalith19682000pj-MDS/MDS_Lalith_PJ
+
+# References
+
+::: {#refs}
+:::
+
+# Statistical appendix
+
+This appendix contains all the code generate the outputs used on the Results section. The full simulation script is in `final_code.R`, only the lines that are generating the results are listed here.
+
+## Appendix A: Tables
+
+### Appendix A.1: Simulation parameters
+
+All the required parameter explanation and values for the main simulation are shown in Table \@ref(tab:simulation-parameters-table) and implemented in `final_code.R` on line 1--40.
+
+```{r simulation-parameters-table, echo=FALSE, message=FALSE, warning=FALSE}
+simulation_parameters <- tibble::tribble(
+  ~Parameter, ~Value, ~Description,
+  "Target Fossil A", "10,000", "Common target fossil type",
+  "Target Fossil B", "2,000", "Rare target fossil type",
+  "Exotic markers", "5,000", "Known marker particles added to the simulated region",
+  "Region minimum", "0", "Minimum x and y coordinate",
+  "Region maximum", "1", "Maximum x and y coordinate",
+  "Region area", "1", "Total simulated region area",
+  "FOV size", "0.05", "Side length of each square field of view",
+  "Selected FOVs per iteration", "100", "Number of fields sampled in each simulation iteration",
+  "Simulation iterations", "2,000", "Number of repeated simulation runs",
+  "Random seed", "1933179", "Seed used for reproducibility",
+  "Number of cluster centres", "6", "Cluster centres used in the clustered target scenario",
+  "Clustered target fraction", "0.70", "Proportion of target particles generated around clusters",
+  "Uniform background fraction", "0.30", "Remaining target particles generated uniformly",
+  "Cluster standard deviation", "0.035", "Controls the spread of particles around cluster centres"
+)
+
+knitr::kable(
+  simulation_parameters,
+  caption = "Simulation parameters used in the final FOVS simulation."
+)
+```
+
+### Appendix A.2: Full split-level summary results
+
+Table \@ref(tab:appendix-summary-results) contains the split-level summary results for every spatial distribution scenario, target fossil type, and calibration and extrapolation split design. This table is provided in the Appendix because it is too large for the main Results section. The code used to generate this summary table was given in `final_code.R` on line 1243--1346, it has been provided in Appendix D.2.
+
+```{r appendix-summary-results, echo=FALSE, message=FALSE, warning=FALSE}
+summary_results %>%
+  select(
+    distribution,
+    target_type,
+    split_label,
+    true_concentration,
+    mean_estimate,
+    sd_estimate,
+    mean_relative_error,
+    coefficient_of_variation,
+    bias_percent
+  ) %>%
+  mutate(
+    mean_estimate = round(mean_estimate, 2),
+    sd_estimate = round(sd_estimate, 2),
+    mean_relative_error = round(mean_relative_error, 3),
+    coefficient_of_variation = round(coefficient_of_variation, 3),
+    bias_percent = round(bias_percent, 3)
+  ) %>%
+  rename(
+    `Distribution` = distribution,
+    `Target type` = target_type,
+    `Split` = split_label,
+    `TC` = true_concentration,
+    `ME` = mean_estimate,
+    `SD` = sd_estimate,
+    `MRE` = mean_relative_error,
+    `CV` = coefficient_of_variation,
+    `Bias(%)` = bias_percent
+  ) %>%
+  knitr::kable(
+    caption = "Full split-level summary results for all distribution scenarios."
+  ) %>%
+  kableExtra::kable_styling(
+    position = "center",
+    latex_options = "HOLD_position"
+  )
+```
+
+## Appendix B: Step-by-step procedure
+
+### B.1 Clustered target particle generation
+
+The clustered target particle generation process:
+
+1. Generate six cluster centres inside the simulated region.
+2. Assign 70 percent of the total target particles to clustered part.
+3. Assign remaining 30 percent of the target particles to uniform background part.
+4. Randomly assign each clustered particles to one of the six cluster centre.
+5. Generate the particles around the assigned cluster centre. (particles will be generated close to the cluster centre, not on top of the centre)
+6. Generate the uniform background particles around the whole region.
+7. Remove the particles that fell outside the whole simulated square region.
+8. Repeat the clustered target generation step until the required number of clustered particles was reached.
+9. Combine the clustered particles and the uniform background particles.
+
+### B.2 Nearest-neighbour spread diagnostic
+
+The nearest-neighbour procedure:
+
+1. Select first 2,000 particles from each particle group.
+2. Calculate the distance from each selected particle to every other particles in the same group.
+3. Record the shortest distance as the nearest-neighbour distance for that particular particle.
+4. Calculate the summary statistics for the nearest-neighbour distances.
+5. Calculate the theoretical uniform reference curve using the point intensity.
+6. Save the nearest-neighbour summary table.
+7. Save the nearest-neighbour comparison plot.
+
+### B.3 Fast grid-cell counting method
+
+The grid-cell counting procedure:
+
+1. Convert each particle's x-coordinate into a x-cell number.
+2. Convert each particle's y-coordinate into a y-cell number.
+3. Count the particles with same x-cell and y-cell values.
+4. Join the particle counts to the selected field of view grids using `fov_id`.
+5. Store a count table for each particle group.
+
+For example, consider a particle with coordinates x = 0.23 and y = 0.67. The FOV grid size was 0.05, then the x-coordinate of 0.23 falls between 0.20 and 0.25, so the particle belongs to the fifth grid column. The y-coordinate of 0.67 falls between 0.65 and 0.70, so the particle belongs to the fourteenth grid row. Therefore the particle is assigned to grid cell \(x_{\text{cell}} = 5\) and \(y_{\text{cell}} = 14\).
+
+| Particle | x-coordinate | y-coordinate | Assigned x-cell | Assigned y-cell | FOV count result |
+|---|---:|---:|---:|---:|---|
+| Particle 1 | 0.23 | 0.67 | 5 | 14 | Cell (5, 14) count = 1 |
+| Particle 2 | 0.24 | 0.68 | 5 | 14 | Cell (5, 14) count = 2 |
+| Particle 3 | 0.81 | 0.12 | 17 | 3 | Cell (17, 3) count = 1 |
+
+### B.4 Selection of fields of view
+
+The selection process:
+
+1. Randomly select 100 FOV from the 400 possible fields.
+2. Assign random order to the selected fields.
+3. Sort the selected fields by random order.
+4. Combine the target and marker particle counts to the selected fields using `fov_id`.
+5. Replace missing particle count with zero.
+
+### B.5 FOVS concentration estimate
+
+The FOVS calculation procedure:
+
+1. Use the randomly ordered selected fields of view.
+2. Assign the first set of selected fields to calibration (\(n_c\)).
+3. Assign the remaining set of selected fields to extrapolation (\(n_e\)).
+4. Calculate the mean target count in the calibration using Equation \@ref(eq:calibration-mean).
+5. Estimate the target count in extrapolation using Equation \@ref(eq:extrapolated-targets).
+6. Calculate the total marker count in the extrapolation fields by adding marker counts across the extrapolation FOV. This marker count is represented as \(M_e\) in Equation \@ref(eq:fovs-estimator).
+7. Calculate the final FOVS estimate using Equation \@ref(eq:fovs-estimator).
+
+### B.6 Repeated simulation process
+
+The procedure for one simulation was:
+
+1. Generate one set of uniformly distributed marker particles.
+2. Count the marker particles present in every single FOV grid.
+3. Generate uniformly distributed Target Fossil A particles.
+4. Generate uniformly distributed Target Fossil B particles.
+5. Count all the uniform target particles inside every FOV grid.
+6. Generate six shared cluster centres.
+7. Generate clustered Target Fossil A particles.
+8. Generate clustered Target Fossil B particles.
+9. count all the clustered target particles inside every FOV grid.
+10. Select 100 fields of view from 400 possible fields.
+11. Randomly order the selected field of views.
+12. Attach all the particle counted details to all the selected grids.
+13. Replace all the missing count values with zero.
+14. Test all nine calibration and extrapolation split design.
+15. Calculate the estimates for uniform Target A, uniform Target B, clustered Target A, clustered Target B.
+16. Finally store all the results for every iteration.
+
+Repeat the whole procedure for 2,000 iteration.
+
+## Appendix C: Additional result plots
+
+### C.1 Relative error across split designs
+
+Figure \@ref(fig:relative-error-results) contains the mean relative error across the nine calibration and extrapolation split designs. The figure separates the outputs by the target fossil type and compares uniform and clustered target distribution scenarios.
+
+This output was generated by the relative error plotting code in `final_code.R` on lines 1396--1437, it has been provided in Appendix D.4.
+
+```{r relative-error-results, echo=FALSE, message=FALSE, warning=FALSE, fig.align="center", fig.pos="H", fig.cap="Mean relative error across calibration andextrapolation splits.", out.width="95%"}
+knitr::include_graphics(
+  file.path(results_dir, "08_relative_error_uniform_vs_clustered.png")
+)
+```
+
+### C.2 Coefficient of variation across split designs
+
+Figure \@ref(fig:cv-results) contains the coefficient of variation across the nine calibration and extrapolation split designs. The figure separates the outputs by the target fossil type and compares uniform and clustered target distribution scenarios.
+
+This output was generated by the coefficient of variation plotting code in `final_code.R` on lines 1439--1480, it has been provided in Appendix D.5.
+
+```{r cv-results, echo=FALSE, message=FALSE, warning=FALSE, fig.align="center", fig.pos="H", fig.cap="Coefficient of variation across calibration and extrapolation splits.", out.width="95%"}
+knitr::include_graphics(
+  file.path(results_dir, "09_cv_uniform_vs_clustered.png")
+)
+```
+
+### C.3 Bias percentage across split designs
+
+Figure \@ref(fig:bias-results) contains the bias percentage across the nine calibration and extrapolation split designs. The horizontal dashed line represents zero bias.
+
+This output was generated by the bias plotting code in `final_code.R` on lines 1525--1571, it has been provided in Appendix D.7.
+
+```{r bias-results, echo=FALSE, message=FALSE, warning=FALSE, fig.align="center", fig.pos="H", fig.cap="Bias percentage across calibration and extrapolation splits.", out.width="95%"}
+knitr::include_graphics(
+  file.path(results_dir, "11_bias_uniform_vs_clustered.png")
+)
+```
+
+### C.4 Target calibration variability across split designs
+
+Figure \@ref(fig:target-calibration-variability-results) contains the standard deviation of the mean target count in the calibration fields of view across the nine split designs. The figure separates the outputs by the target fossil type and compares uniform and clustered target distribution scenarios.
+
+This output was generated by the target calibration variability plotting code in `final_code.R` on lines 1573--1614, it has been provided in Appendix D.8.
+
+```{r target-calibration-variability-results, echo=FALSE, message=FALSE, warning=FALSE, fig.align="center", fig.pos="H", fig.cap="Standard deviation of the mean target count in calibration fields.", out.width="95%"}
+knitr::include_graphics(
+  file.path(results_dir, "12_target_calibration_variability.png")
+)
+```
+
+### C.5 Selected split comparison
+
+Figure \@ref(fig:selected-split-comparison) contains the coefficient of variation for the selected split in each spatial distribution scenario and target fossil type. The labels on the bars show the best selected calibration and extrapolation split.
+
+This output was generated by the selected split comparison plotting code in `final_code.R` on lines 1616--1655, it has been provided in Appendix D.9.
+
+```{r selected-split-comparison, echo=FALSE, message=FALSE, warning=FALSE, fig.align="center", fig.pos="H", fig.cap="Coefficient of variation for the selected stable splits.", out.width="90%"}
+knitr::include_graphics(
+  file.path(results_dir, "13_best_split_comparison.png")
+)
+```
+
+## Appendix D: Code used to generate Results outputs
+
+### D.1 Nearest-neighbour diagnostic outputs
+
+This output was generated by the nearest-neighbour diagnostic code in `final_code.R` on lines 690--837.
+
+```{r, eval = FALSE}
+# Nearest-neighbour spread diagnostic
+max_nn_points <- 2000
+
+select_nn_points <- function(
+    particles,
+    max_points = max_nn_points
+) {
+  
+  if (nrow(particles) <= max_points) {
+    
+    return(
+      particles %>%
+        select(
+          x,
+          y
+        )
+    )
+  }
+  
+  selected_indices <- unique(
+    round(
+      seq(
+        from = 1,
+        to = nrow(particles),
+        length.out = max_points
+      )
+    )
+  )
+  
+  particles %>%
+    slice(
+      selected_indices
+    ) %>%
+    select(
+      x,
+      y
+    )
+}
+
+
+# Calculate nearest-neighbour distances for one particle group
+calculate_nearest_neighbour <- function(
+    particles,
+    particle_group,
+    distribution_scenario
+) {
+  
+  nn_points <- select_nn_points(
+    particles,
+    max_points = max_nn_points
+  )
+  
+  distance_matrix <- as.matrix(
+    dist(
+      nn_points %>%
+        select(
+          x,
+          y
+        )
+    )
+  )
+  
+  diag(distance_matrix) <- NA
+  
+  nearest_distances <- apply(
+    distance_matrix,
+    1,
+    min,
+    na.rm = TRUE
+  )
+  
+  lambda <- nrow(nn_points) / area
+  
+  theoretical_mean_nn <- 1 / (
+    2 * sqrt(lambda)
+  )
+  
+  tibble(
+    
+    distribution =
+      distribution_scenario,
+    
+    particle_group =
+      particle_group,
+    
+    n_points_used =
+      nrow(nn_points),
+    
+    lambda =
+      lambda,
+    
+    theoretical_uniform_mean_nn =
+      theoretical_mean_nn,
+    
+    nearest_neighbour_distance =
+      nearest_distances
+  )
+}
+
+
+# Calculate nearest-neighbour distances for target fossils
+nearest_neighbour_distances <- bind_rows(
+  
+  calculate_nearest_neighbour(
+    uniform_A_example,
+    "Target A - Common",
+    "Uniform"
+  ),
+  
+  calculate_nearest_neighbour(
+    uniform_B_example,
+    "Target B - Rare",
+    "Uniform"
+  ),
+  
+  calculate_nearest_neighbour(
+    clustered_A_example,
+    "Target A - Common",
+    "Clustered"
+  ),
+  
+  calculate_nearest_neighbour(
+    clustered_B_example,
+    "Target B - Rare",
+    "Clustered"
+  )
+)
+
+
+# Summarise nearest-neighbour spread
+nearest_neighbour_summary <- nearest_neighbour_distances %>%
+  
+  group_by(
+    distribution,
+    particle_group
+  ) %>%
+  
+  summarise(
+    
+    n_points_used =
+      first(n_points_used),
+    
+    lambda =
+      first(lambda),
+    
+    mean_nearest_neighbour_distance =
+      mean(
+        nearest_neighbour_distance,
+        na.rm = TRUE
+      ),
+    
+    median_nearest_neighbour_distance =
+      median(
+        nearest_neighbour_distance,
+        na.rm = TRUE
+      ),
+    
+    sd_nearest_neighbour_distance =
+      sd(
+        nearest_neighbour_distance,
+        na.rm = TRUE
+      ),
+    
+    theoretical_uniform_mean_nn =
+      first(theoretical_uniform_mean_nn),
+    
+    ratio_to_uniform_reference =
+      mean_nearest_neighbour_distance /
+      first(theoretical_uniform_mean_nn),
+    
+    .groups = "drop"
+  )
+
+
+cat("\nNEAREST-NEIGHBOUR SPREAD SUMMARY\n")
+print(nearest_neighbour_summary)
+
+
+save_table(
+  nearest_neighbour_summary,
+  "02_nearest_neighbour_spread_summary.csv"
+)
+
+
+saveRDS(
+  nearest_neighbour_distances,
+  file.path(
+    output_dir,
+    "02_nearest_neighbour_distances.rds"
+  )
+)
+
+
+# Create Diggle uniform reference density curve
+nearest_neighbour_reference <- nearest_neighbour_distances %>%
+  
+  distinct(
+    distribution,
+    particle_group,
+    lambda
+  ) %>%
+  
+  group_by(
+    distribution,
+    particle_group,
+    lambda
+  ) %>%
+  
+  reframe(
+    
+    r = seq(
+      from = 0,
+      to = max(
+        nearest_neighbour_distances$nearest_neighbour_distance,
+        na.rm = TRUE
+      ),
+      length.out = 200
+    ),
+    
+    theoretical_density =
+      2 * pi * lambda * r *
+      exp(
+        -pi * lambda * r^2
+      )
+  )
+
+
+# Plot nearest-neighbour distances against Diggle's uniform reference curve
+p_nearest_neighbour <- ggplot(
+  nearest_neighbour_distances,
+  aes(
+    x = nearest_neighbour_distance
+  )
+) +
+  
+  geom_histogram(
+    aes(
+      y = after_stat(density)
+    ),
+    bins = 40,
+    alpha = 0.55
+  ) +
+  
+  geom_line(
+    data = nearest_neighbour_reference,
+    aes(
+      x = r,
+      y = theoretical_density
+    ),
+    linetype = "dashed",
+    linewidth = 1
+  ) +
+  
+  facet_grid(
+    particle_group ~ distribution,
+    scales = "free_y"
+  ) +
+  
+  theme_minimal() +
+  
+  labs(
+    title = "Nearest-Neighbour Distance Comparison",
+    subtitle = "Dashed curve shows Diggle's uniform spatial reference for the same point intensity",
+    x = "Nearest-neighbour distance",
+    y = "Density"
+  )
+
+
+print(p_nearest_neighbour)
+
+
+save_plot(
+  p_nearest_neighbour,
+  "04_nearest_neighbour_uniform_reference_comparison.png",
+  width = 12,
+  height = 8
+)
+```
+
+### D.2 Summary statistics table
+
+The code used to generate this summary table was given in `final_code.R` on line 1243--1346.
+
+```{r, eval = FALSE}
+# Summarise each scenario, target type, and split
+summary_results <- all_results %>%
+  
+  group_by(
+    distribution,
+    target_type,
+    n_calibration,
+    n_extrapolation,
+    split_label
+  ) %>%
+  
+  summarise(
+    
+    true_concentration =
+      first(true_concentration),
+    
+    mean_estimate =
+      mean(estimate, na.rm = TRUE),
+    
+    median_estimate =
+      median(estimate, na.rm = TRUE),
+    
+    sd_estimate =
+      sd(estimate, na.rm = TRUE),
+    
+    mean_absolute_error =
+      mean(absolute_error, na.rm = TRUE),
+    
+    mean_relative_error =
+      mean(relative_error, na.rm = TRUE),
+    
+    bias =
+      mean(estimate, na.rm = TRUE) -
+      first(true_concentration),
+    
+    bias_percent =
+      (
+        (
+          mean(estimate, na.rm = TRUE) -
+            first(true_concentration)
+        ) /
+          first(true_concentration)
+      ) * 100,
+    
+    coefficient_of_variation =
+      sd(estimate, na.rm = TRUE) /
+      mean(estimate, na.rm = TRUE),
+    
+    mean_markers_in_fovs =
+      mean(
+        markers_in_fovs,
+        na.rm = TRUE
+      ),
+    
+    sd_markers_in_fovs =
+      sd(
+        markers_in_fovs,
+        na.rm = TRUE
+      ),
+    
+    mean_targets_per_calibration_fov =
+      mean(
+        mean_targets,
+        na.rm = TRUE
+      ),
+    
+    sd_targets_per_calibration_fov =
+      sd(
+        mean_targets,
+        na.rm = TRUE
+      ),
+    
+    lower_95 =
+      quantile(
+        estimate,
+        0.025,
+        na.rm = TRUE
+      ),
+    
+    upper_95 =
+      quantile(
+        estimate,
+        0.975,
+        na.rm = TRUE
+      ),
+    
+    .groups = "drop"
+  )
+
+cat("\nSUMMARY RESULTS\n")
+print(summary_results)
+
+save_table(
+  summary_results,
+  "05_final_summary_results.csv"
+)
+
+saveRDS(
+  summary_results,
+  file.path(
+    output_dir,
+    "05_final_summary_results.rds"
+  )
+)
+```
+
+### D.3 Selected split table
+
+This output was generated by the selected split code in `final_code.R` on lines 1348--1371.
+
+```{r, eval = FALSE}
+# Identify the most stable split for each scenario
+best_splits <- summary_results %>%
+  
+  group_by(
+    distribution,
+    target_type
+  ) %>%
+  
+  arrange(
+    coefficient_of_variation,
+    mean_relative_error
+  ) %>%
+  
+  slice(1) %>%
+  
+  ungroup()
+
+cat("\nMOST STABLE SPLITS\n")
+print(best_splits)
+
+save_table(
+  best_splits,
+  "06_best_splits_by_scenario_and_target.csv"
+)
+```
+
+### D.4 Relative error plot
+
+This output was generated by the relative error plotting code in `final_code.R` on lines 1396--1437.
+
+```{r, eval = FALSE}
+# Plot mean relative error across splits
+p_relative_error <- ggplot(
+  summary_results,
+  aes(
+    x = n_calibration,
+    y = mean_relative_error,
+    linetype = distribution,
+    group = distribution
+  )
+) +
+  
+  geom_line(
+    linewidth = 1.2
+  ) +
+  
+  geom_point(
+    size = 3
+  ) +
+  
+  facet_wrap(
+    ~ target_type,
+    scales = "free_y"
+  ) +
+  
+  theme_minimal() +
+  
+  labs(
+    title = "Relative Error Across FOV Splits",
+    subtitle = "Uniform versus clustered target distributions",
+    x = "Number of calibration FOVs",
+    y = "Mean relative error",
+    linetype = "Distribution"
+  )
+
+print(p_relative_error)
+
+save_plot(
+  p_relative_error,
+  "08_relative_error_uniform_vs_clustered.png",
+  width = 10,
+  height = 6
+)
+```
+
+### D.5 Coefficient of variation plot
+
+This output was generated by the coefficient of variation plotting code in `final_code.R` on lines 1439--1480.
+
+```{r, eval = FALSE}
+# Plot coefficient of variation across splits
+p_cv <- ggplot(
+  summary_results,
+  aes(
+    x = n_calibration,
+    y = coefficient_of_variation,
+    linetype = distribution,
+    group = distribution
+  )
+) +
+  
+  geom_line(
+    linewidth = 1.2
+  ) +
+  
+  geom_point(
+    size = 3
+  ) +
+  
+  facet_wrap(
+    ~ target_type,
+    scales = "free_y"
+  ) +
+  
+  theme_minimal() +
+  
+  labs(
+    title = "Estimate Stability Across FOV Splits",
+    subtitle = "Lower coefficient of variation means greater stability",
+    x = "Number of calibration FOVs",
+    y = "Coefficient of variation",
+    linetype = "Distribution"
+  )
+
+print(p_cv)
+
+save_plot(
+  p_cv,
+  "09_cv_uniform_vs_clustered.png",
+  width = 10,
+  height = 6
+)
+```
+
+### D.6 Mean concentration estimate plot
+
+This output was generated by the mean estimate plotting code in `final_code.R` on lines 1482--1523.
+
+```{r, eval = FALSE}
+# Plot mean estimate across splits
+p_mean_estimate <- ggplot(
+  summary_results,
+  aes(
+    x = n_calibration,
+    y = mean_estimate,
+    linetype = distribution,
+    group = distribution
+  )
+) +
+  
+  geom_line(
+    linewidth = 1.2
+  ) +
+  
+  geom_point(
+    size = 3
+  ) +
+  
+  facet_wrap(
+    ~ target_type,
+    scales = "free_y"
+  ) +
+  
+  theme_minimal() +
+  
+  labs(
+    title = "Mean FOVS Estimates Across Split Designs",
+    subtitle = "Uniform versus clustered target distributions",
+    x = "Number of calibration FOVs",
+    y = "Mean estimated concentration",
+    linetype = "Distribution"
+  )
+
+print(p_mean_estimate)
+
+save_plot(
+  p_mean_estimate,
+  "10_mean_estimates_uniform_vs_clustered.png",
+  width = 10,
+  height = 6
+)
+```
+
+### D.7 Bias percentage plot
+
+This output was generated by the bias plotting code in `final_code.R` on lines 1525--1571.
+
+```{r, eval = FALSE}
+# Plot bias percentage across splits
+p_bias <- ggplot(
+  summary_results,
+  aes(
+    x = n_calibration,
+    y = bias_percent,
+    linetype = distribution,
+    group = distribution
+  )
+) +
+  
+  geom_hline(
+    yintercept = 0,
+    linetype = "dashed"
+  ) +
+  
+  geom_line(
+    linewidth = 1.2
+  ) +
+  
+  geom_point(
+    size = 3
+  ) +
+  
+  facet_wrap(
+    ~ target_type,
+    scales = "free_y"
+  ) +
+  
+  theme_minimal() +
+  
+  labs(
+    title = "Bias Across FOV Split Designs",
+    subtitle = "Zero represents no systematic bias",
+    x = "Number of calibration FOVs",
+    y = "Bias percentage",
+    linetype = "Distribution"
+  )
+
+print(p_bias)
+
+save_plot(
+  p_bias,
+  "11_bias_uniform_vs_clustered.png",
+  width = 10,
+  height = 6
+)
+```
+
+### D.8 Target calibration variability plot
+
+This output was generated by the target calibration variability plotting code in `final_code.R` on lines 1573--1614.
+
+```{r, eval = FALSE}
+# Plot target calibration variability
+p_target_variability <- ggplot(
+  summary_results,
+  aes(
+    x = n_calibration,
+    y = sd_targets_per_calibration_fov,
+    linetype = distribution,
+    group = distribution
+  )
+) +
+  
+  geom_line(
+    linewidth = 1.2
+  ) +
+  
+  geom_point(
+    size = 3
+  ) +
+  
+  facet_wrap(
+    ~ target_type,
+    scales = "free_y"
+  ) +
+  
+  theme_minimal() +
+  
+  labs(
+    title = "Target Calibration Variability",
+    subtitle = "Comparison of uniform and clustered targets",
+    x = "Number of calibration FOVs",
+    y = "SD of mean target count",
+    linetype = "Distribution"
+  )
+
+print(p_target_variability)
+
+save_plot(
+  p_target_variability,
+  "12_target_calibration_variability.png",
+  width = 10,
+  height = 6
+)
+```
+
+### D.9 Selected split comparison plot
+
+This output was generated by the selected split comparison plotting code in `final_code.R` on lines 1616--1655.
+
+```{r, eval = FALSE}
+# Plot best split comparison
+p_best_splits <- ggplot(
+  best_splits,
+  aes(
+    x = interaction(
+      distribution,
+      target_type,
+      sep = "\n"
+    ),
+    y = coefficient_of_variation
+  )
+) +
+  
+  geom_col() +
+  
+  geom_text(
+    aes(
+      label = split_label
+    ),
+    vjust = -0.5,
+    size = 4
+  ) +
+  
+  theme_minimal() +
+  
+  labs(
+    title = "Most Stable Split for Each Scenario",
+    subtitle = "Labels show calibration/extrapolation split",
+    x = "Scenario and target fossil type",
+    y = "Coefficient of variation"
+  )
+
+print(p_best_splits)
+
+save_plot(
+  p_best_splits,
+  "13_best_split_comparison.png",
+  width = 10,
+  height = 6
+)
+```
+
+### D.10 Overall uniform and clustered comparison table
+
+This output was generated by the overall comparison code in `final_code.R` on lines 1657--1683.
+
+```{r, eval = FALSE}
+# Overall uniform versus clustered performance comparison
+overall_comparison <- summary_results %>%
+  
+  group_by(
+    distribution,
+    target_type
+  ) %>%
+  
+  summarise(
+    
+    average_relative_error =
+      mean(mean_relative_error),
+    
+    average_cv =
+      mean(coefficient_of_variation),
+    
+    average_absolute_bias =
+      mean(abs(bias_percent)),
+    
+    .groups = "drop"
+  )
+
+save_table(
+  overall_comparison,
+  "08_overall_uniform_vs_clustered_comparison.csv"
+)
+```
+
+### D.11 Overall relative error comparison plot
+
+This output was generated by the overall relative error plotting code in `final_code.R` on lines 1685--1717.
+
+```{r, eval = FALSE}
+# Plot overall relative error comparison
+
+p_overall_error <- ggplot(
+  overall_comparison,
+  aes(
+    x = distribution,
+    y = average_relative_error,
+    fill = target_type
+  )
+) +
+  
+  geom_col(
+    position = "dodge"
+  ) +
+  
+  theme_minimal() +
+  
+  labs(
+    title = "Overall Relative Error: Uniform vs Clustered",
+    subtitle = "Average performance across all split designs",
+    x = "Target distribution",
+    y = "Average mean relative error",
+    fill = "Target fossil type"
+  )
+
+print(p_overall_error)
+
+save_plot(
+  p_overall_error,
+  "14_overall_relative_error_comparison.png",
+  width = 9,
+  height = 6
+)
+```
+
+### D.12 Combined final comparison plot
+
+This output was generated by the combined final comparison plotting code in `final_code.R` on lines 1719--1802.
+
+```{r, eval = FALSE}
+# Combined long-form result plot
+combined_results_long <- summary_results %>%
+  
+  select(
+    distribution,
+    target_type,
+    n_calibration,
+    split_label,
+    mean_relative_error,
+    coefficient_of_variation,
+    bias_percent
+  ) %>%
+  
+  pivot_longer(
+    
+    cols = c(
+      mean_relative_error,
+      coefficient_of_variation,
+      bias_percent
+    ),
+    
+    names_to = "metric",
+    
+    values_to = "value"
+  ) %>%
+  
+  mutate(
+    
+    metric = recode(
+      
+      metric,
+      
+      mean_relative_error =
+        "Mean relative error",
+      
+      coefficient_of_variation =
+        "Coefficient of variation",
+      
+      bias_percent =
+        "Bias percentage"
+    )
+  )
+
+p_combined <- ggplot(
+  combined_results_long,
+  aes(
+    x = n_calibration,
+    y = value,
+    linetype = distribution,
+    group = distribution
+  )
+) +
+  
+  geom_line(
+    linewidth = 1.1
+  ) +
+  
+  geom_point(
+    size = 2.5
+  ) +
+  
+  facet_grid(
+    metric ~ target_type,
+    scales = "free_y"
+  ) +
+  
+  theme_minimal() +
+  
+  labs(
+    title = "Overall FOVS Performance Comparison",
+    subtitle = "Uniform vs clustered distributions and common vs rare fossils",
+    x = "Number of calibration FOVs",
+    y = "Metric value",
+    linetype = "Distribution"
+  )
+
+print(p_combined)
+
+save_plot(
+  p_combined,
+  "15_combined_final_comparison.png",
+  width = 12,
+  height = 10
+)
+```
